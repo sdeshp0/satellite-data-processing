@@ -27,11 +27,11 @@ Usage
 -----
 Run from the repository root (same directory as core/ and app/):
 
-    python check_sample_coverage.py
-    python check_sample_coverage.py --max-dim 256              # faster, coarser
-    python check_sample_coverage.py --sample lake_mead_drought  # just one
-    python check_sample_coverage.py --both-threshold 70
-    python check_sample_coverage.py --list                     # just list keys
+    python scripts/check_sample_coverage.py
+    python scripts/check_sample_coverage.py --max-dim 256              # faster, coarser
+    python scripts/check_sample_coverage.py --sample lake_mead_drought  # just one
+    python scripts/check_sample_coverage.py --both-threshold 70
+    python scripts/check_sample_coverage.py --list                     # just list keys
 
 Requires the same Python environment as the Streamlit app
 (environment.yaml / app/requirements.txt) and real network access to
@@ -52,9 +52,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 # --- Ensure project root is on sys.path ---
 # Mirrors the same bootstrap used at the top of every app/pages/*.py file,
-# so this script works whether it's run as `python check_sample_coverage.py`
+# so this script works whether it's run as `python scripts/check_sample_coverage.py`
 # from the repo root or invoked with a full/relative path from elsewhere.
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 if ROOT not in sys.path:
     sys.path.append(ROOT)
 
