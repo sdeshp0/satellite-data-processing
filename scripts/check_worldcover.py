@@ -17,9 +17,9 @@ Usage
 -----
 Run from the repository root:
 
-    python check_worldcover.py                          # Camp Fire sample AOI
-    python check_worldcover.py --sample lake_mead_drought
-    python check_worldcover.py --lat 39.76 --lon -121.62 --size-km 25
+    python scripts/check_worldcover.py                          # Camp Fire sample AOI
+    python scripts/check_worldcover.py --sample lake_mead_drought
+    python scripts/check_worldcover.py --lat 39.76 --lon -121.62 --size-km 25
 
 Needs real network access to Microsoft Planetary Computer.
 """
@@ -33,7 +33,7 @@ import sys
 import traceback
 from datetime import datetime
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 if ROOT not in sys.path:
     sys.path.append(ROOT)
 

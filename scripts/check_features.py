@@ -35,9 +35,9 @@ Usage
 -----
 Run from the repository root:
 
-    python check_features.py | tee check_features.txt     # every site
-    python check_features.py --site san_francisco --site phoenix
-    python check_features.py --lat 40.71 --lon -74.01 --size-km 20 --start 2023-06-01 --end 2023-09-30
+    python scripts/check_features.py | tee check_features.txt     # every site
+    python scripts/check_features.py --site san_francisco --site phoenix
+    python scripts/check_features.py --lat 40.71 --lon -74.01 --size-km 20 --start 2023-06-01 --end 2023-09-30
 
 Needs real network access to Microsoft Planetary Computer.
 """
@@ -51,7 +51,7 @@ import traceback
 from datetime import date
 from typing import Dict, Optional, Tuple
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 if ROOT not in sys.path:
     sys.path.append(ROOT)
 

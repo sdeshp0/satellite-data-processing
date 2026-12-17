@@ -18,10 +18,10 @@ Usage
 -----
 Run from the repository root:
 
-    python check_radar.py                                    # Sindh 2022, flood peak
-    python check_radar.py --before 2022-06-19 --after 2022-09-11
-    python check_radar.py --sample missouri_river_flood_2019 --before 2018-10-01 --after 2019-03-22
-    python check_radar.py --lat 29.80 --lon -95.65 --size-km 20      # Addicks/Barker reservoirs
+    python scripts/check_radar.py                                    # Sindh 2022, flood peak
+    python scripts/check_radar.py --before 2022-06-19 --after 2022-09-11
+    python scripts/check_radar.py --sample missouri_river_flood_2019 --before 2018-10-01 --after 2019-03-22
+    python scripts/check_radar.py --lat 29.80 --lon -95.65 --size-km 20      # Addicks/Barker reservoirs
 
 Needs real network access to Microsoft Planetary Computer.
 """
@@ -35,7 +35,7 @@ import time
 import traceback
 from datetime import date, timedelta
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 if ROOT not in sys.path:
     sys.path.append(ROOT)
 

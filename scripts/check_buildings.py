@@ -15,9 +15,9 @@ Usage
 -----
 Run from the repository root:
 
-    python check_buildings.py                          # Camp Fire sample AOI
-    python check_buildings.py --sample sindh_flood_2022
-    python check_buildings.py --lat 39.76 --lon -121.62 --size-km 25
+    python scripts/check_buildings.py                          # Camp Fire sample AOI
+    python scripts/check_buildings.py --sample sindh_flood_2022
+    python scripts/check_buildings.py --lat 39.76 --lon -121.62 --size-km 25
 
 Needs real network access to Microsoft Planetary Computer.
 """
@@ -30,7 +30,7 @@ import sys
 import time
 import traceback
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
 if ROOT not in sys.path:
     sys.path.append(ROOT)
 

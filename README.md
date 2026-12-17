@@ -122,7 +122,7 @@ additional workflows or pages.
   River flooding (Nebraska/Iowa), Murray-Darling Basin flooding
   (Australia), and the Pantanal's seasonal flood pulse (Brazil). Each
   sample's date windows were tuned using real coverage data (see
-  `check_sample_coverage.py` below), not guessed -- several were adjusted
+  `scripts/check_sample_coverage.py` below), not guessed -- several were adjusted
   or replaced entirely after live testing showed poor real-world
   coverage, most notably Murray-Darling, which is left in as a documented
   example of a genuine data-availability limit at that specific AOI
@@ -132,7 +132,7 @@ additional workflows or pages.
 - 🖍️ **Spectral feature masks**: water (NDWI) and vegetation (NDVI) are
   thresholded into cleaned masks and crosshatched in their own colours.
   Urban and bare soil reflect almost the same light at every site tested
-  (`check_features.py`), so they share one rule -- land that is neither
+  (`scripts/check_features.py`), so they share one rule -- land that is neither
   water nor vegetation -- and are split using ESA WorldCover's built-up
   class, plus building footprints when loaded.
 - 🗺️ **Interactive map**: zoomable Leaflet map with a satellite or street
@@ -248,20 +248,20 @@ pytest          # unit tests
 ruff check .    # lint (config in pyproject.toml)
 ```
 
-### `check_sample_coverage.py`
+### `scripts/check_sample_coverage.py`
 A standalone script (run outside Streamlit, from the repo root) that
 exercises the real search → pair-selection → load → coverage-overlap
 pipeline against live Planetary Computer data for every curated sample in
 `app/components/sample_analyses.py`, and writes a full text report:
 
 ```bash
-python check_sample_coverage.py                              # check every sample
-python check_sample_coverage.py --list                       # list sample keys, no network calls
-python check_sample_coverage.py --sample lake_mead_drought    # check just one
-python check_sample_coverage.py --both-threshold 70           # stricter pass/fail bar
-python check_sample_coverage.py --max-dim 256                 # faster, coarser pass
-python check_sample_coverage.py --no-mosaic                   # A/B: disable mosaicking to see its cost/benefit
-python check_sample_coverage.py --sample sindh_flood_2022 \
+python scripts/check_sample_coverage.py                              # check every sample
+python scripts/check_sample_coverage.py --list                       # list sample keys, no network calls
+python scripts/check_sample_coverage.py --sample lake_mead_drought    # check just one
+python scripts/check_sample_coverage.py --both-threshold 70           # stricter pass/fail bar
+python scripts/check_sample_coverage.py --max-dim 256                 # faster, coarser pass
+python scripts/check_sample_coverage.py --no-mosaic                   # A/B: disable mosaicking to see its cost/benefit
+python scripts/check_sample_coverage.py --sample sindh_flood_2022 \
     --before-start 2022-05-01 --before-end 2022-06-30 \
     --after-start 2022-09-01 --after-end 2022-09-30           # test a specific date window without editing source
 ```
@@ -318,7 +318,12 @@ satellite-data-processing/
 │   │
 │   └── requirements.txt
 │
-├── check_sample_coverage.py   # Standalone dev tool -- see Development & Testing above
+├── scripts/                   # Standalone dev tools that check against live data
+│   ├── check_sample_coverage.py   # Sample-analysis coverage check -- see Development & Testing above
+│   ├── check_features.py          # Scores feature rules against ESA WorldCover
+│   ├── check_worldcover.py        # Step-by-step diagnostic for the WorldCover lookup
+│   ├── check_buildings.py         # Step-by-step diagnostic for the building-footprint lookup
+│   └── check_radar.py             # Step-by-step diagnostic for the Sentinel-1 radar flood map
 ├── tests/                     # Offline unit tests for core/ (pytest)
 ├── pyproject.toml             # pytest + ruff configuration
 │
@@ -331,6 +336,7 @@ satellite-data-processing/
 │
 ├── .gitignore
 ├── environment.yaml
+├── LICENSE
 └── README.md
 ```
 
@@ -419,9 +425,35 @@ Community Cloud or Hugging Face Spaces) rather than running locally:
   one tile's worth of band requests when an AOI straddles a Sentinel-2
   tile boundary (bounded by `core/load.py`'s `max_companion_tiles`, default
   3). This is measured to add roughly ~11 seconds per affected scene load
-  in practice (see `check_sample_coverage.py --no-mosaic` for an A/B
+  in practice (see `scripts/check_sample_coverage.py --no-mosaic` for an A/B
   comparison) -- worth keeping in mind for perceived responsiveness on a
   constrained deployment, though it only affects AOIs that actually need
   it.
 - `.streamlit/secrets.toml` is gitignored and must never be committed --
   use the platform's own secrets UI for deployed apps.
+
+---
+
+## Data credits
+
+All imagery and reference data are read live from
+[Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/);
+none of it is stored in this repository.
+
+- **Sentinel-2 Level-2A** and **Sentinel-1** imagery: contains modified
+  Copernicus Sentinel data, processed by ESA. The Sentinel-1 radiometric
+  terrain-corrected (RTC) product is the one published on Planetary
+  Computer.
+- **ESA WorldCover** 10 m land cover: © ESA WorldCover project, licensed
+  under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Microsoft Building Footprints**: © Microsoft, licensed under the
+  [Open Data Commons Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/).
+- **Place search**: [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  data via Nominatim or LocationIQ, © OpenStreetMap contributors, ODbL.
+- **Satellite basemap** on the interactive maps: Esri World Imagery
+  (attribution is shown on the map itself).
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE).
+The data sources above keep their own licenses.
