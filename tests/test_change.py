@@ -108,3 +108,46 @@ def test_change_area_summary_excludes_masked_pixels():
 def test_change_area_summary_all_masked():
     area = change.change_area_summary(np.full((2, 2), -1), [0], 0.01)
     assert area.analysed_ha == 0 and area.changed_ha == 0 and area.changed_pct == 0.0
+
+
+# --- AOI footprint coverage (swath-edge scenes) ------------------------------
+
+from shapely.geometry import box, mapping  # noqa: E402
+
+AOI = box(0.0, 0.0, 1.0, 1.0)
+FULL = mapping(box(-1.0, -1.0, 2.0, 2.0))
+LEFT_THIRD = mapping(box(-1.0, -1.0, 0.3, 2.0))   # swath edge: 30% of the AOI
+RIGHT_PART = mapping(box(0.3, -1.0, 2.0, 2.0))
+
+
+def test_aoi_footprint_coverage_pct():
+    assert change.aoi_footprint_coverage_pct(make_item("a", "2025-08-12", geometry=FULL), AOI) == pytest.approx(100.0)
+    assert change.aoi_footprint_coverage_pct(make_item("b", "2025-08-12", geometry=LEFT_THIRD), AOI) == pytest.approx(30.0)
+    assert change.aoi_footprint_coverage_pct(make_item("c", "2025-08-12"), AOI) is None
+    assert change.aoi_footprint_coverage_pct(make_item("d", "2025-08-12", geometry=FULL), None) is None
+
+
+def test_aoi_footprint_coverage_counts_same_pass_tiles_only():
+    left = make_item("l", "2025-08-12", geometry=LEFT_THIRD, platform="Sentinel-2A")
+    right_same = make_item("r1", "2025-08-12", geometry=RIGHT_PART, platform="Sentinel-2A")
+    right_other_day = make_item("r2", "2025-08-14", geometry=RIGHT_PART, platform="Sentinel-2A")
+    assert change.aoi_footprint_coverage_pct(left, AOI, [left, right_same]) == pytest.approx(100.0)
+    assert change.aoi_footprint_coverage_pct(left, AOI, [left, right_other_day]) == pytest.approx(30.0)
+
+
+def test_select_best_pair_skips_clear_swath_edge_scene():
+    # The Aude case: a ~0%-cloud scene covering 30% of the AOI used to win
+    # on cloud alone over a full-coverage scene with some cloud.
+    before = make_item("b", "2025-07-15", cloud=2, geometry=FULL)
+    edge = make_item("a_edge", "2025-08-12", cloud=0, nodata_pct=41, geometry=LEFT_THIRD)
+    full = make_item("a_full", "2025-08-25", cloud=12, geometry=FULL)
+    assert change.select_best_pair([before], [edge, full]) == (before, edge)  # no AOI: old behaviour
+    assert change.select_best_pair([before], [edge, full], aoi=AOI) == (before, full)
+
+
+def test_select_best_pair_aoi_coverage_falls_back_to_best_available():
+    before = make_item("b", "2025-07-15", geometry=FULL)
+    third = make_item("a1", "2025-08-17", cloud=0, geometry=LEFT_THIRD)
+    most = make_item("a2", "2025-08-20", cloud=20, geometry=mapping(box(-1.0, -1.0, 0.7, 2.0)))
+    assert change.select_best_pair([before], [third, most], aoi=AOI) == (before, most)
+    assert change.select_best_pair([before], [third], aoi=AOI) == (before, third)

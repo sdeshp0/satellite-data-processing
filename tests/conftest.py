@@ -35,7 +35,7 @@ def make_da(values, res=10.0, origin=(500_000.0, 4_400_000.0), crs=UTM_10N, name
     return da.rio.write_transform(transform)
 
 
-def make_item(item_id, when, cloud=10.0, tile="10SFH", nodata_pct=0.0, **extra):
+def make_item(item_id, when, cloud=10.0, tile="10SFH", nodata_pct=0.0, geometry=None, **extra):
     """Minimal stand-in for a pystac.Item with the properties core/ reads."""
     properties = {
         "eo:cloud_cover": cloud,
@@ -43,7 +43,7 @@ def make_item(item_id, when, cloud=10.0, tile="10SFH", nodata_pct=0.0, **extra):
         "s2:nodata_pixel_percentage": nodata_pct,
         **extra,
     }
-    return SimpleNamespace(id=item_id, datetime=datetime.fromisoformat(when), properties=properties)
+    return SimpleNamespace(id=item_id, datetime=datetime.fromisoformat(when), properties=properties, geometry=geometry)
 
 
 @pytest.fixture

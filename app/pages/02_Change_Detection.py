@@ -153,6 +153,7 @@ if before_items_all and after_items_all:
         tuple(item.id for item in after_items_all),
         before_min_coverage,
         after_min_coverage,
+        aoi.wkt if aoi is not None else None,
     )
     if st.session_state.get("auto_pair_signature") != items_signature:
         st.session_state["auto_pair"] = select_best_pair(
@@ -160,6 +161,7 @@ if before_items_all and after_items_all:
             after_items_all,
             min_coverage_before=before_min_coverage,
             min_coverage_after=after_min_coverage,
+            aoi=aoi,
         )
         st.session_state["auto_pair_signature"] = items_signature
         auto_pair = st.session_state["auto_pair"]
@@ -225,6 +227,7 @@ with before_col:
                 key_prefix="before",
                 title="Before — Select a Scene",
                 compare_item=st.session_state.get("after_stac_item"),
+                aoi=aoi,
             )
             if selected is not None:
                 st.session_state["before_stac_item"] = selected
@@ -238,6 +241,7 @@ with after_col:
                 key_prefix="after",
                 title="After — Select a Scene",
                 compare_item=st.session_state.get("before_stac_item"),
+                aoi=aoi,
             )
             if selected is not None:
                 st.session_state["after_stac_item"] = selected

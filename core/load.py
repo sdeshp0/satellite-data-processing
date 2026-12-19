@@ -212,13 +212,13 @@ def _read_band(
     -------
     tuple(str, xr.DataArray, float, np.ndarray)
         (band name, data, overlap_fraction, valid_mask).
-        overlap_fraction is the fraction (0-1) of the AOI window that
-        actually falls within this granule's real data extent -- a single
-        continuous ratio, kept for exact backward-compatible behavior with
-        the pre-mosaic coverage check.
-        valid_mask is the discretized, per-pixel version of the same
-        geometric fact (see _geometric_validity_mask), used by load_scene
-        to decide where a companion tile is allowed to fill in data.
+        overlap_fraction is the fraction (0-1) of the AOI window holding
+        real data: inside the raster's extent AND not Sentinel-2's DN-0
+        no-data fill (swath edges). It's the mean of valid_mask.
+        valid_mask is the per-pixel version (see _geometric_validity_mask
+        for the extent part), used by load_scene to decide where a
+        companion tile is allowed to fill in data -- so a swath-edge gap
+        can be filled by an overlapping tile from the same pass too.
     """
     href = _fresh_signed_href(href)
 
@@ -231,10 +231,9 @@ def _read_band(
 
         window = from_bounds(*aoi_proj.bounds, transform=src.transform)
 
-        # How much of the requested window actually overlaps the source
-        # raster's real extent? Computed from window geometry alone (cheap,
-        # no pixel data needed) BEFORE reading, so this is available even
-        # when overlap is partial or zero.
+        # How much of the requested window overlaps the source raster's
+        # extent? Only the geometric part: no-data pixels inside the extent
+        # are taken out after the read (see has_data below).
         full_window = Window(0, 0, src.width, src.height)
         try:
             overlap = window.intersection(full_window)
@@ -274,6 +273,14 @@ def _read_band(
             fill_value=0,
         )
 
+        # Sentinel-2 L2A reserves DN 0 for "no data": inside a tile, that's
+        # the part outside the satellite's swath (a scene at the edge of
+        # an orbit can be ~40% empty). Those pixels sit within the raster's
+        # extent, so the window geometry alone counts them as covered --
+        # which is how a scene covering ~30% of an AOI was reported as
+        # ~100%. Checked before the BOA offset, which would shift 0 away.
+        has_data = np.asarray(data) != 0
+
         if offset:
             # Cast to a signed dtype BEFORE subtracting -- the source data
             # is unsigned (uint16), and low-DN pixels minus 1000 would
@@ -304,7 +311,8 @@ def _read_band(
         da = da.rio.write_crs(src.crs)
         da = da.rio.write_transform(win_transform)
 
-        valid_mask = _geometric_validity_mask(window, overlap, final_out_shape)
+        valid_mask = _geometric_validity_mask(window, overlap, final_out_shape) & has_data
+        overlap_fraction = float(np.mean(valid_mask)) if valid_mask.size else 0.0
 
     return name, da, overlap_fraction, valid_mask
 
