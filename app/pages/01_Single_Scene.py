@@ -23,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 if ROOT not in sys.path:
     sys.path.append(ROOT)
 
+from core.dates import SENTINEL2_FIRST_DATE, recent_year_window
 from app.components.aoi_selector import render_aoi_preview
 from app.components.scene_selector import scene_selector, scene_picker
 from app.components.index_display import index_display
@@ -47,11 +48,14 @@ with st.sidebar:
     st.subheader("Scene Search")
     st.caption(f"AOI: {aoi_label}")
 
+    default_start, default_end = recent_year_window()
     start_date = st.date_input(
-        "Start date", value=date(2023, 1, 1), key=f"{KEY_PREFIX}_start_date"
+        "Start date", value=default_start, key=f"{KEY_PREFIX}_start_date",
+        min_value=SENTINEL2_FIRST_DATE, max_value=date.today(),
     )
     end_date = st.date_input(
-        "End date", value=date(2023, 12, 31), key=f"{KEY_PREFIX}_end_date"
+        "End date", value=default_end, key=f"{KEY_PREFIX}_end_date",
+        min_value=SENTINEL2_FIRST_DATE, max_value=date.today(),
     )
 
     if start_date > end_date:

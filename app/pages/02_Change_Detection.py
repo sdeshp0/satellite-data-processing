@@ -25,6 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 if ROOT not in sys.path:
     sys.path.append(ROOT)
 
+from core.dates import SENTINEL2_FIRST_DATE, recent_before_after_windows
 from app.components.aoi_selector import render_aoi_preview
 from app.components.scene_selector import scene_selector, scene_picker
 from app.components.change_display import change_display, ALL_INDEX_NAMES
@@ -74,14 +75,18 @@ with st.sidebar:
             help="Which of the 8 spectral indices to difference for the Custom preset.",
         )
 
+    default_before, default_after = recent_before_after_windows()
+
     st.divider()
     st.subheader("Before")
     st.caption(f"AOI: {aoi_label}")
     before_start = st.date_input(
-        "Start date", value=date(2023, 1, 1), key="before_start_date"
+        "Start date", value=default_before[0], key="before_start_date",
+        min_value=SENTINEL2_FIRST_DATE, max_value=date.today(),
     )
     before_end = st.date_input(
-        "End date", value=date(2023, 3, 31), key="before_end_date"
+        "End date", value=default_before[1], key="before_end_date",
+        min_value=SENTINEL2_FIRST_DATE, max_value=date.today(),
     )
     if before_start > before_end:
         st.error("Before: start date must be before end date.")
@@ -91,10 +96,12 @@ with st.sidebar:
     st.divider()
     st.subheader("After")
     after_start = st.date_input(
-        "Start date", value=date(2023, 9, 1), key="after_start_date"
+        "Start date", value=default_after[0], key="after_start_date",
+        min_value=SENTINEL2_FIRST_DATE, max_value=date.today(),
     )
     after_end = st.date_input(
-        "End date", value=date(2023, 11, 30), key="after_end_date"
+        "End date", value=default_after[1], key="after_end_date",
+        min_value=SENTINEL2_FIRST_DATE, max_value=date.today(),
     )
     if after_start > after_end:
         st.error("After: start date must be before end date.")

@@ -16,8 +16,10 @@ because each happened to be the clearest scene in its own search window,
 which is exactly the kind of mismatch core.change.comparability_checks
 now warns about on the comparison page.
 
+The picker lists recent (2024-2025) events first, then the earlier ones.
+
 Coverage note: the wildfire/flood/deforestation samples in coastal,
-deltaic, or storm-driven settings near the top of SAMPLE_ANALYSES are the
+deltaic, or storm-driven settings in the "Earlier events" group are the
 most likely to hit swath-edge nodata gaps or heavy cloud cover -- see the
 "Added for more reliable coverage" section below for inland, dry-climate
 (or otherwise less cloud-prone) alternatives, including several flood
@@ -79,6 +81,84 @@ def _search_with_fallback(
 
 
 SAMPLE_ANALYSES: Dict[str, Dict[str, Any]] = {
+    # --- Recent events (2024-2025), listed first so the picker opens on them ---
+    # All four checked with scripts/check_sample_coverage.py (Dec 2026):
+    # LA 98%, Aude 91%, Jasper 84%, Rio Grande do Sul 99.6% usable in both.
+    "la_fires_2025": {
+        "label": "Palisades & Eaton Fires — Los Angeles, CA (Jan 2025)",
+        "preset": "wildfire",
+        "lat": 34.12, "lon": -118.35, "width_km": 50, "height_km": 25,
+        "before_range": (date(2024, 11, 15), date(2024, 12, 31)),
+        "after_range": (date(2025, 2, 10), date(2025, 3, 31)),
+        "description": (
+            "Driven by Santa Ana winds, the Palisades and Eaton fires "
+            "broke out on January 7, 2025 and together destroyed more "
+            "than 16,000 structures in Pacific Palisades, Malibu and "
+            "Altadena -- among the most destructive wildfires in "
+            "California history. The AOI spans both burn scars, about "
+            "40 km apart, with downtown Los Angeles between them. "
+            "Southern California winters are mostly dry, so clear scenes "
+            "on both sides are likely. The after-window starts a month "
+            "after the fires: an earlier window picked a 1 February scene "
+            "that was only ~71% usable alongside the before scene, while "
+            "late February reaches ~98%. Also a good starting point for "
+            "the recovery view."
+        ),
+    },
+    "aude_fire_2025": {
+        "label": "Aude Wildfire — Corbières, France (Aug 2025)",
+        "preset": "wildfire",
+        "lat": 43.05, "lon": 2.70, "width_km": 25, "height_km": 25,
+        "before_range": (date(2025, 6, 1), date(2025, 7, 31)),
+        "after_range": (date(2025, 8, 9), date(2025, 8, 11)),
+        "description": (
+            "Starting on August 5, 2025 near Ribaute, a wind-driven fire "
+            "burned roughly 16,000 hectares of the Corbières hills in "
+            "southern France within two days -- the country's largest "
+            "wildfire in decades, during a summer of record fires across "
+            "Spain and France. Mediterranean dry summer on both sides of "
+            "the event. The after-window is deliberately narrow: this AOI "
+            "sits on the edge of one Sentinel-2 orbit (relative orbit 51), "
+            "whose scenes cover only ~30% of it but report near-zero cloud "
+            "and so win the pair selection, leaving ~27% usable in both "
+            "dates. Pinning the window to 11 August picks a full-coverage "
+            "orbit-8 scene instead (~91% usable in both)."
+        ),
+    },
+    "jasper_fire_2024": {
+        "label": "Jasper Wildfire — Alberta, Canada (Jul 2024)",
+        "preset": "wildfire",
+        "lat": 52.80, "lon": -118.00, "width_km": 40, "height_km": 40,
+        "before_range": (date(2024, 6, 15), date(2024, 7, 20)),
+        "after_range": (date(2024, 8, 20), date(2024, 9, 30)),
+        "description": (
+            "The Jasper wildfire, sparked by lightning in July 2024, ran "
+            "into the town of Jasper on July 24 and destroyed about a "
+            "third of its buildings before burning roughly 32,000 "
+            "hectares of Jasper National Park -- the park's largest fire "
+            "in a century. Inland Rocky Mountain valleys; the after-window "
+            "starts a month later to let the smoke clear and ends before "
+            "the first lasting snow."
+        ),
+    },
+    "rio_grande_do_sul_flood_2024": {
+        "label": "Rio Grande do Sul Flooding — Porto Alegre, Brazil (May 2024)",
+        "preset": "flood",
+        "lat": -29.95, "lon": -51.30, "width_km": 40, "height_km": 40,
+        "before_range": (date(2024, 3, 1), date(2024, 4, 25)),
+        "after_range": (date(2024, 5, 5), date(2024, 5, 31)),
+        "description": (
+            "Weeks of extreme rain from late April 2024 sent the Jacuí "
+            "and Guaíba rivers to record levels, flooding Porto Alegre, "
+            "Canoas and Eldorado do Sul and displacing more than half a "
+            "million people -- Brazil's worst flood disaster in decades. "
+            "The water stayed for weeks over flat farmland and city "
+            "alike, and a cloud-free pass on 6 May caught the flood near "
+            "its peak."
+        ),
+    },
+
+    # --- Earlier events ---
     "camp_fire_2018": {
         "label": "Camp Fire — Paradise, CA (Nov 2018 \u2192 Oct 2019)",
         "preset": "wildfire",
@@ -145,23 +225,24 @@ SAMPLE_ANALYSES: Dict[str, Dict[str, Any]] = {
         ),
     },
     "rondonia_deforestation": {
-        "label": "Amazon Deforestation — Rondônia, Brazil (2019-2023)",
+        "label": "Amazon Deforestation — Rondônia, Brazil (2019-2025)",
         "preset": "logging",
         "lat": -10.83, "lon": -62.90, "width_km": 40, "height_km": 40,
         "before_range": (date(2019, 6, 1), date(2019, 7, 31)),
-        "after_range": (date(2023, 6, 1), date(2023, 7, 31)),
+        "after_range": (date(2025, 6, 1), date(2025, 7, 31)),
         "description": (
             "Rondônia sits on Brazil's \"arc of deforestation\" -- one of "
             "the most actively cleared regions of the Amazon, driven "
             "largely by cattle ranching and agricultural expansion. "
-            "Comparing dry-season imagery a few years apart makes gradual "
+            "Comparing dry-season imagery six years apart makes gradual "
             "clearing visible in a way a single before/after pair usually "
-            "can't."
+            "can't. After-window moved from 2023 to 2025 for a longer, "
+            "more current span."
         ),
     },
 
     # --- Added for more reliable coverage ---
-    # The four samples above are all coastal, deltaic, or storm-driven --
+    # The four earlier-event samples above are all coastal, deltaic, or storm-driven --
     # exactly the geography/weather combinations most likely to hit swath-
     # edge nodata gaps or heavy cloud cover. The seven below are
     # deliberately inland and dry-climate (or otherwise less cloud-prone)
@@ -219,18 +300,19 @@ SAMPLE_ANALYSES: Dict[str, Dict[str, Any]] = {
         ),
     },
     "gran_chaco_paraguay": {
-        "label": "Gran Chaco Deforestation, Paraguay (2018-2022)",
+        "label": "Gran Chaco Deforestation, Paraguay (2018-2025)",
         "preset": "logging",
         "lat": -22.3000, "lon": -60.3000, "width_km": 45, "height_km": 45,
         "before_range": (date(2018, 6, 1), date(2018, 8, 31)),
-        "after_range": (date(2022, 6, 1), date(2022, 8, 31)),
+        "after_range": (date(2025, 6, 1), date(2025, 8, 31)),
         "description": (
             "Paraguay's Gran Chaco is one of the fastest-deforesting regions "
             "in the world, cleared largely for cattle ranching. Unlike "
             "humid Amazon rainforest, the Chaco is semi-arid tropical dry "
             "forest, with markedly less persistent cloud cover -- a better "
             "bet for consistently clean scenes than the Rondônia sample "
-            "above."
+            "above. After-window moved from 2022 to 2025 to show the "
+            "clearing up to the present."
         ),
     },
     "missouri_river_flood_2019": {
