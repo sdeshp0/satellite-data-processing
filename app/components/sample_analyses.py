@@ -110,19 +110,16 @@ SAMPLE_ANALYSES: Dict[str, Dict[str, Any]] = {
         "preset": "wildfire",
         "lat": 43.05, "lon": 2.70, "width_km": 25, "height_km": 25,
         "before_range": (date(2025, 6, 1), date(2025, 7, 31)),
-        "after_range": (date(2025, 8, 9), date(2025, 8, 11)),
+        "after_range": (date(2025, 8, 6), date(2025, 9, 30)),
         "description": (
             "Starting on August 5, 2025 near Ribaute, a wind-driven fire "
             "burned roughly 16,000 hectares of the Corbières hills in "
             "southern France within two days -- the country's largest "
             "wildfire in decades, during a summer of record fires across "
             "Spain and France. Mediterranean dry summer on both sides of "
-            "the event. The after-window is deliberately narrow: this AOI "
-            "sits on the edge of one Sentinel-2 orbit (relative orbit 51), "
-            "whose scenes cover only ~30% of it but report near-zero cloud "
-            "and so win the pair selection, leaving ~27% usable in both "
-            "dates. Pinning the window to 11 August picks a full-coverage "
-            "orbit-8 scene instead (~91% usable in both)."
+            "the event. This AOI sits on the edge of one Sentinel-2 orbit "
+            "(relative orbit 51), whose scenes cover only ~30% of it, so "
+            "the automatic pick uses a full-coverage orbit-8 scene instead."
         ),
     },
     "jasper_fire_2024": {
@@ -450,7 +447,7 @@ def _run_sample_analysis(key: str) -> None:
         st.session_state.pop("after_stac_item", None)
         return
 
-    best_before, best_after = select_best_pair(before_items, after_items)
+    best_before, best_after = select_best_pair(before_items, after_items, aoi=aoi)
     st.session_state["before_stac_item"] = best_before
     st.session_state["after_stac_item"] = best_after
     st.session_state["sample_analysis_error"] = None

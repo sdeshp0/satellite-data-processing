@@ -143,7 +143,7 @@ def check_sample(sample: Dict[str, Any], max_dim: int, enable_mosaic: bool = Tru
             missing.append("after")
         return {"error": f"No scenes found for the {', '.join(missing)} window(s), even after full relaxation."}
 
-    before_item, after_item = select_best_pair(before_items, after_items)
+    before_item, after_item = select_best_pair(before_items, after_items, aoi=aoi)
 
     bands_before, before_geom_coverage, before_load_info = load_scene(
         before_item, aoi, max_dim=max_dim, enable_mosaic=enable_mosaic

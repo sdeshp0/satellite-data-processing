@@ -18,7 +18,7 @@ from shapely import wkt as shapely_wkt
 from shapely.geometry import Polygon
 
 from core.stac import search_sentinel2
-from core.change import day_of_year_distance, granule_coverage_pct
+from core.change import aoi_footprint_coverage_pct, day_of_year_distance, granule_coverage_pct
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
@@ -138,6 +138,7 @@ def scene_picker(
     title: str = "Select a Scene",
     compare_item: Optional[Any] = None,
     default_min_coverage: int = 50,
+    aoi: Optional[Polygon] = None,
 ) -> Optional[Any]:
     """
     Render search results as a selectable table with thumbnail previews,
@@ -170,6 +171,10 @@ def scene_picker(
         yet this session for some reason. In normal use, scene_selector
         always renders first, so this is a defensive default rather than
         something a caller typically needs to tune.
+    aoi : shapely.geometry.Polygon, optional
+        When given, adds an "AOI coverage (%)" column: how much of the AOI
+        the scene's footprint (plus same-pass tiles in these results)
+        actually covers -- see core.change.aoi_footprint_coverage_pct.
 
     Returns
     -------
@@ -215,6 +220,7 @@ def scene_picker(
             "Preview": _thumbnail_url(item),
             "Date": item.datetime.strftime("%Y-%m-%d"),
             "Cloud cover (%)": item.properties.get("eo:cloud_cover"),
+            **({"AOI coverage (%)": aoi_footprint_coverage_pct(item, aoi, items)} if aoi is not None else {}),
             "NoData (%)": item.properties.get("s2:nodata_pixel_percentage"),
             "MGRS Tile": item.properties.get("s2:mgrs_tile", "N/A"),
             "UTM Zone": item.properties.get("proj:epsg", "N/A"),
@@ -241,6 +247,11 @@ def scene_picker(
             help="Percentage of this scene's granule with no real data (swath-edge gaps). High values mean the AOI may fall partly outside actual coverage.",
         ),
     }
+    if aoi is not None:
+        column_config["AOI coverage (%)"] = st.column_config.NumberColumn(
+            format="%.0f",
+            help="Share of your AOI inside this scene's real data footprint (including same-date tiles it can be mosaicked with). Scenes at the edge of a satellite pass can be clear but cover only part of the AOI.",
+        )
     if compare_item is not None:
         column_config["\u0394 Day-of-Year"] = st.column_config.NumberColumn(
             help="Circular day-of-year distance from the other side's selected scene (ignores year) -- lower means a closer seasonal match.",
