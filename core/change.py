@@ -496,6 +496,8 @@ def select_best_pair(
     within 10 points of the best available coverage are kept instead.
     Without this, a swath-edge scene covering ~30% of the AOI with ~0%
     cloud beat full-coverage scenes on cloud alone (the Aude sample).
+    Later, among otherwise equal pairs, tiles that cover the AOI without
+    their same-pass neighbours are preferred, to avoid a mosaic.
 
     Each list is first filtered to granule_coverage_pct >=
     min_coverage_before / min_coverage_after respectively (see
@@ -572,7 +574,16 @@ def select_best_pair(
     in_season_pool = [(b, a) for b, a in pool if _season_distance(b, a) <= max_season_distance_for_preference]
     pool = in_season_pool or pool
 
-    # Tier 3: within THAT, prefer a matching tile (saves mosaic cost).
+    # Tier 3: within THAT, prefer tiles that cover the AOI on their own
+    # (tier 0 counts same-pass neighbours, which cost a mosaic to use),
+    # then a matching tile (also saves mosaic cost).
+    if aoi is not None:
+        def _own(item: Any) -> float:
+            pct = aoi_footprint_coverage_pct(item, aoi)
+            return 100.0 if pct is None else pct
+
+        self_covering = [(b, a) for b, a in pool if min(_own(b), _own(a)) >= min_aoi_coverage]
+        pool = self_covering or pool
     same_tile_pool = [(b, a) for b, a in pool if _same_tile(b, a)]
     candidate_pool = same_tile_pool or pool
 

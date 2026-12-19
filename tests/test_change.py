@@ -151,3 +151,13 @@ def test_select_best_pair_aoi_coverage_falls_back_to_best_available():
     most = make_item("a2", "2025-08-20", cloud=20, geometry=mapping(box(-1.0, -1.0, 0.7, 2.0)))
     assert change.select_best_pair([before], [third, most], aoi=AOI) == (before, most)
     assert change.select_best_pair([before], [third], aoi=AOI) == (before, third)
+
+
+def test_select_best_pair_prefers_tile_covering_aoi_alone():
+    # Two tiles from one pass: together they cover the AOI, but only one
+    # does on its own -- picking it avoids a mosaic.
+    before = make_item("b", "2024-12-18", geometry=FULL, tile="11SKT")
+    sliver = make_item("a_sliver", "2025-02-21", cloud=0, tile="11SMT", geometry=LEFT_THIRD, platform="Sentinel-2C")
+    whole = make_item("a_whole", "2025-02-21", cloud=0, tile="11SLT", geometry=FULL, platform="Sentinel-2C")
+    assert change.select_best_pair([before], [sliver, whole], aoi=AOI) == (before, whole)
+    assert change.select_best_pair([before], [whole, sliver], aoi=AOI) == (before, whole)
