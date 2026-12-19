@@ -82,14 +82,14 @@ def _search_with_fallback(
 
 SAMPLE_ANALYSES: Dict[str, Dict[str, Any]] = {
     # --- Recent events (2024-2025), listed first so the picker opens on them ---
-    # Not yet run through scripts/check_sample_coverage.py; dates were
-    # picked for each region's clearer season, as with the samples below.
+    # All four checked with scripts/check_sample_coverage.py (Dec 2026):
+    # LA 98%, Aude 91%, Jasper 84%, Rio Grande do Sul 99.6% usable in both.
     "la_fires_2025": {
         "label": "Palisades & Eaton Fires — Los Angeles, CA (Jan 2025)",
         "preset": "wildfire",
         "lat": 34.12, "lon": -118.35, "width_km": 50, "height_km": 25,
         "before_range": (date(2024, 11, 15), date(2024, 12, 31)),
-        "after_range": (date(2025, 1, 20), date(2025, 2, 28)),
+        "after_range": (date(2025, 2, 10), date(2025, 3, 31)),
         "description": (
             "Driven by Santa Ana winds, the Palisades and Eaton fires "
             "broke out on January 7, 2025 and together destroyed more "
@@ -98,8 +98,11 @@ SAMPLE_ANALYSES: Dict[str, Dict[str, Any]] = {
             "California history. The AOI spans both burn scars, about "
             "40 km apart, with downtown Los Angeles between them. "
             "Southern California winters are mostly dry, so clear scenes "
-            "on both sides are likely, and the after-window ends before "
-            "regrowth. Also a good starting point for the recovery view."
+            "on both sides are likely. The after-window starts a month "
+            "after the fires: an earlier window picked a 1 February scene "
+            "that was only ~71% usable alongside the before scene, while "
+            "late February reaches ~98%. Also a good starting point for "
+            "the recovery view."
         ),
     },
     "aude_fire_2025": {
@@ -107,14 +110,19 @@ SAMPLE_ANALYSES: Dict[str, Dict[str, Any]] = {
         "preset": "wildfire",
         "lat": 43.05, "lon": 2.70, "width_km": 25, "height_km": 25,
         "before_range": (date(2025, 6, 1), date(2025, 7, 31)),
-        "after_range": (date(2025, 8, 15), date(2025, 9, 30)),
+        "after_range": (date(2025, 8, 9), date(2025, 8, 11)),
         "description": (
             "Starting on August 5, 2025 near Ribaute, a wind-driven fire "
             "burned roughly 16,000 hectares of the Corbières hills in "
             "southern France within two days -- the country's largest "
             "wildfire in decades, during a summer of record fires across "
             "Spain and France. Mediterranean dry summer on both sides of "
-            "the event."
+            "the event. The after-window is deliberately narrow: this AOI "
+            "sits on the edge of one Sentinel-2 orbit (relative orbit 51), "
+            "whose scenes cover only ~30% of it but report near-zero cloud "
+            "and so win the pair selection, leaving ~27% usable in both "
+            "dates. Pinning the window to 11 August picks a full-coverage "
+            "orbit-8 scene instead (~91% usable in both)."
         ),
     },
     "jasper_fire_2024": {
@@ -145,9 +153,8 @@ SAMPLE_ANALYSES: Dict[str, Dict[str, Any]] = {
             "Canoas and Eldorado do Sul and displacing more than half a "
             "million people -- Brazil's worst flood disaster in decades. "
             "The water stayed for weeks over flat farmland and city "
-            "alike, so the after-window has time to find a clear scene, "
-            "though autumn cloud makes this the least certain of the "
-            "recent samples."
+            "alike, and a cloud-free pass on 6 May caught the flood near "
+            "its peak."
         ),
     },
 
