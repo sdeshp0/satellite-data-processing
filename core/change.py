@@ -37,6 +37,8 @@ import pandas as pd
 import xarray as xr
 import rioxarray  # noqa: F401  # keep for .rio accessor
 from rasterio.enums import Resampling
+from shapely.geometry import shape
+from shapely.ops import unary_union
 
 
 CLOUD_CLASSES = [3, 8, 9, 10, 11]  # matches core.utils.apply_cloud_mask
@@ -379,6 +381,39 @@ def _filter_by_coverage(items: List[Any], min_coverage: float) -> List[Any]:
     return filtered if filtered else items
 
 
+def aoi_footprint_coverage_pct(item: Any, aoi: Any, same_search: Optional[List[Any]] = None) -> Optional[float]:
+    """
+    Percent of the AOI inside the scene's real data footprint (its STAC
+    geometry), unioned with the footprints of other tiles in `same_search`
+    from the same platform and acquisition date -- the ones load_scene can
+    mosaic in. None when the AOI or the footprint isn't known.
+
+    Unlike granule_coverage_pct, this is about the AOI itself. A scene at
+    the edge of an orbit's swath can hold data in only ~30% of an AOI while
+    reporting ~0% cloud and a granule ~60% full, which passes every other
+    check; its footprint shows the gap. Metadata only, so no pixels are read.
+    """
+    if aoi is None or not getattr(item, "geometry", None):
+        return None
+    aoi_geom = shape(aoi) if isinstance(aoi, dict) else aoi
+    if aoi_geom.area <= 0:
+        return None
+
+    def same_pass(other: Any) -> bool:
+        return bool(
+            getattr(other, "geometry", None)
+            and other.datetime.date() == item.datetime.date()
+            and other.properties.get("platform") == item.properties.get("platform")
+        )
+
+    footprints = [shape(item.geometry)] + [
+        shape(other.geometry) for other in (same_search or []) if other is not item and same_pass(other)
+    ]
+    covered = unary_union(footprints).intersection(aoi_geom).area
+    return min(100.0, 100.0 * covered / aoi_geom.area)
+
+
+DEFAULT_MIN_AOI_COVERAGE = 90.0
 DEFAULT_MAX_CLOUD_FOR_PREFERENCE = 30.0
 DEFAULT_MAX_SEASON_DISTANCE_FOR_PREFERENCE = SEASONAL_WARNING_DAYS  # reuse the same "starts being a real concern" bound
 
@@ -390,6 +425,8 @@ def select_best_pair(
     min_coverage_after: float = 50.0,
     max_cloud_for_preference: float = DEFAULT_MAX_CLOUD_FOR_PREFERENCE,
     max_season_distance_for_preference: float = DEFAULT_MAX_SEASON_DISTANCE_FOR_PREFERENCE,
+    aoi: Any = None,
+    min_aoi_coverage: float = DEFAULT_MIN_AOI_COVERAGE,
 ) -> Optional[Tuple[Any, Any]]:
     """
     Choose the before/after pair, from two independently-searched result
@@ -452,6 +489,16 @@ def select_best_pair(
     these preferences; it would need an actual, costlier per-candidate
     data read to resolve.
 
+    When `aoi` is given, a step comes before all of these: AOI coverage.
+    Pairs where both scenes' footprints hold at least min_aoi_coverage
+    (default 90%) of the AOI are kept (see aoi_footprint_coverage_pct;
+    unknown footprints count as covering). If none qualify, the pairs
+    within 10 points of the best available coverage are kept instead.
+    Without this, a swath-edge scene covering ~30% of the AOI with ~0%
+    cloud beat full-coverage scenes on cloud alone (the Aude sample).
+    Later, among otherwise equal pairs, tiles that cover the AOI without
+    their same-pass neighbours are preferred, to avoid a mosaic.
+
     Each list is first filtered to granule_coverage_pct >=
     min_coverage_before / min_coverage_after respectively (see
     _filter_by_coverage for the "don't filter to nothing" fallback), so
@@ -503,6 +550,21 @@ def select_best_pair(
     def _season_distance(before: Any, after: Any) -> int:
         return day_of_year_distance(before.datetime.date(), after.datetime.date())
 
+    # Tier 0: the pair has to actually cover the AOI.
+    if aoi is not None:
+        def _cov(item: Any, search: List[Any]) -> float:
+            pct = aoi_footprint_coverage_pct(item, aoi, search)
+            return 100.0 if pct is None else pct
+
+        cov_before = {id(b): _cov(b, before_items) for b in before_candidates}
+        cov_after = {id(a): _cov(a, after_items) for a in after_candidates}
+        pair_cov = {(id(b), id(a)): min(cov_before[id(b)], cov_after[id(a)]) for b, a in all_pairs}
+        covering = [(b, a) for b, a in all_pairs if pair_cov[(id(b), id(a))] >= min_aoi_coverage]
+        if not covering:
+            best = max(pair_cov.values())
+            covering = [(b, a) for b, a in all_pairs if pair_cov[(id(b), id(a))] >= best - 10.0]
+        all_pairs = covering
+
     # Tier 1: cloud is the primary gate.
     clear_pairs = [(b, a) for b, a in all_pairs if _avg_cloud(b, a) <= max_cloud_for_preference]
     pool = clear_pairs or all_pairs
@@ -512,7 +574,16 @@ def select_best_pair(
     in_season_pool = [(b, a) for b, a in pool if _season_distance(b, a) <= max_season_distance_for_preference]
     pool = in_season_pool or pool
 
-    # Tier 3: within THAT, prefer a matching tile (saves mosaic cost).
+    # Tier 3: within THAT, prefer tiles that cover the AOI on their own
+    # (tier 0 counts same-pass neighbours, which cost a mosaic to use),
+    # then a matching tile (also saves mosaic cost).
+    if aoi is not None:
+        def _own(item: Any) -> float:
+            pct = aoi_footprint_coverage_pct(item, aoi)
+            return 100.0 if pct is None else pct
+
+        self_covering = [(b, a) for b, a in pool if min(_own(b), _own(a)) >= min_aoi_coverage]
+        pool = self_covering or pool
     same_tile_pool = [(b, a) for b, a in pool if _same_tile(b, a)]
     candidate_pool = same_tile_pool or pool
 

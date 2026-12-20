@@ -82,7 +82,7 @@ if items_key in st.session_state:
     items = st.session_state[items_key]
 
     if items:
-        selected_item = scene_picker(items, key_prefix=KEY_PREFIX)
+        selected_item = scene_picker(items, key_prefix=KEY_PREFIX, aoi=aoi)
         if selected_item is not None:
             st.session_state[item_key] = selected_item
 
